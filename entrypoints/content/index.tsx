@@ -45,9 +45,11 @@ import {
 import {
   deepQuerySelectorAll,
   getTopLevelParent,
+  InputTypesThatAreNotTextboxes,
   isAnchorElement,
   isEscapeKey,
   isHTMLElement,
+  isInputElement,
   isModifierKey,
   rem,
 } from "../../shared/utils";
@@ -4261,36 +4263,6 @@ function Root() {
     return () => {
       keyupListeners.delete(listener);
     };
-  }
-
-  const InputTypesThatAreNotTextboxes = [
-    "button",
-    "checkbox",
-    "color",
-    "file",
-    "radio",
-    "submit",
-  ];
-  function isInputElement(
-    el: Element | EventTarget | null,
-    checkShadowRootActiveElement = true,
-  ) {
-    if (!(el instanceof Element)) return false;
-    if (
-      el instanceof HTMLInputElement &&
-      InputTypesThatAreNotTextboxes.includes(el.type)
-    ) {
-      return false;
-    }
-    if (el.shadowRoot && checkShadowRootActiveElement) {
-      return isInputElement(el.shadowRoot.activeElement);
-    }
-    return (
-      (el instanceof HTMLInputElement ||
-        el instanceof HTMLTextAreaElement ||
-        !!el?.closest('[contenteditable="true"]')) &&
-      el.getAttribute("aria-readonly") !== "true"
-    );
   }
 
   const [isDisabledGlobally, setIsDisabledGlobally] = createSignal(false);
