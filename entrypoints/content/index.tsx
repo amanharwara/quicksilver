@@ -721,6 +721,8 @@ function VirtualizedList<Item extends unknown>(props: {
 type ListSearchProps<Item> = {
   context: Context;
   items: Item[] | Accessor<Item[]>;
+  // Defaults to item identity; use a stable key when items can be recreated.
+  getItemKey?: (item: Item) => unknown;
   filter: (
     item: Item,
     query: string,
@@ -754,7 +756,7 @@ function ListSearch<Item>(props: ListSearchProps<Item>) {
   });
 
   const [hasSelectedAll, setHasSelectedAll] = createSignal(false);
-  const [selectedIndices, setSelectedIndices] = createSignal<number[]>([]);
+  const [selectedKeys, setSelectedKeys] = createSignal<unknown[]>([]);
   const [focusedIndex, setFocusedIndex] = createSignal(0);
   const [query, setQuery] = createSignal("");
   const [matchCase, setMatchCase] = createSignal(false);
@@ -765,13 +767,26 @@ function ListSearch<Item>(props: ListSearchProps<Item>) {
     setFocusedIndex(0);
   });
 
+  const items = createMemo(() =>
+    typeof props.items === "function" ? props.items() : props.items,
+  );
+
+  const getItemKey = (item: Item) =>
+    props.getItemKey ? props.getItemKey(item) : item;
+
+  function toggleSelection(item: Item) {
+    const key = getItemKey(item);
+    setHasSelectedAll(false);
+    setSelectedKeys((keys) =>
+      keys.includes(key) ? keys.filter((k) => k !== key) : [...keys, key],
+    );
+  }
+
   const filtered = createMemo(() => {
     const q = query();
-    const items =
-      typeof props.items === "function" ? props.items() : props.items;
-    if (q.length === 0) return items;
+    if (q.length === 0) return items();
     const filterQuery = matchCase() ? q : q.toLowerCase();
-    return items.filter((item) =>
+    return items().filter((item) =>
       props.filter(item, filterQuery, {
         matchCase: matchCase(),
         wholeWords: wholeWords(),
@@ -845,53 +860,45 @@ function ListSearch<Item>(props: ListSearchProps<Item>) {
         case "S-enter": {
           event.preventDefault();
           if (props.selectionType !== "multiple") return false;
-          if (hasSelectedAll()) {
-            props.handleSelect(filtered(), true, event);
-            return true;
-          }
           const selectedItems: Item[] = [];
-          const allItems = filtered();
-          if (selectedIndices().length === 0) {
-            const item = allItems[focusedIndex()];
-            if (item) selectedItems.push(item);
+          if (selectedKeys().length === 0) {
+            const item = focusedItem();
+            if (item !== undefined) selectedItems.push(item);
           } else {
-            for (const index of selectedIndices()) {
-              const item = allItems[index];
-              if (!item) continue;
+            const itemsByKey = new Map(
+              items().map((item) => [getItemKey(item), item]),
+            );
+            for (const key of selectedKeys()) {
+              const item = itemsByKey.get(key);
+              if (item === undefined) continue;
               selectedItems.push(item);
             }
           }
-          props.handleSelect(selectedItems, false, event);
+          props.handleSelect(selectedItems, hasSelectedAll(), event);
           return true;
         }
         case "S-A-a": {
           event.preventDefault();
           if (props.selectionType !== "multiple") return false;
           if (filtered().length === 0) return false;
+          // Select only the current matches, keeping this snapshot as filters change.
           setHasSelectedAll(true);
-          setSelectedIndices([]);
+          setSelectedKeys(filtered().map(getItemKey));
           return true;
         }
         case "C-space":
         case "C-enter": {
           event.preventDefault();
           if (props.selectionType !== "multiple") return false;
-          setSelectedIndices((indices) => {
-            const index = focusedIndex();
-            if (indices.includes(index)) {
-              return indices.filter((i) => i !== index);
-            } else {
-              return [...indices, index];
-            }
-            return indices;
-          });
+          const item = focusedItem();
+          if (item !== undefined) toggleSelection(item);
           return true;
         }
         case "enter": {
           event.preventDefault();
           if (props.selectionType === "multiple") {
-            const index = focusedIndex();
-            setSelectedIndices([index]);
+            const item = focusedItem();
+            setSelectedKeys(item === undefined ? [] : [getItemKey(item)]);
             setHasSelectedAll(false);
           } else {
             const item = focusedItem();
@@ -934,20 +941,13 @@ function ListSearch<Item>(props: ListSearchProps<Item>) {
               setFocusedIndex(index());
               if (event.ctrlKey) {
                 if (props.selectionType === "multiple") {
-                  setSelectedIndices((indices) => {
-                    if (indices.includes(index())) {
-                      return indices.filter((i) => i !== index());
-                    } else {
-                      return [...indices, index()];
-                    }
-                    return indices;
-                  });
+                  toggleSelection(item);
                 } else {
                   props.handleSelect(item, event);
                 }
               }
             }}
-            isSelected={selectedIndices().includes(index()) || hasSelectedAll()}
+            isSelected={selectedKeys().includes(getItemKey(item))}
           >
             {props.itemContent(item, index() === focusedIndex(), index())}
           </ClickableItemComp>
@@ -2238,6 +2238,7 @@ function TabList(props: { context: Context; cookieStoreId?: string }) {
           selectionType="multiple"
           context={props.context}
           items={tabs()!}
+          getItemKey={(tab) => tab.id ?? tab}
           searchOptions
           itemContent={(tab) => (
             <>
