@@ -4305,7 +4305,7 @@ function Root() {
         rulesMatched++;
       } else if (
         rule.type === "domain" &&
-        location.hostname.endsWith(rule.value)
+        (location.hostname === value || location.hostname.endsWith(`.${value}`))
       ) {
         rulesMatched++;
       } else if (
