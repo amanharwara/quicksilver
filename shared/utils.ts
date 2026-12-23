@@ -6,6 +6,38 @@ export function isAnchorElement(x: unknown): x is HTMLAnchorElement {
   return x instanceof HTMLAnchorElement;
 }
 
+export const InputTypesThatAreNotTextboxes = [
+  "button",
+  "checkbox",
+  "color",
+  "file",
+  "radio",
+  "submit",
+];
+
+export function isInputElement(
+  el: Element | EventTarget | null,
+  checkShadowRootActiveElement = true,
+): boolean {
+  if (!(el instanceof Element)) return false;
+  if (
+    el instanceof HTMLInputElement &&
+    InputTypesThatAreNotTextboxes.includes(el.type)
+  ) {
+    return false;
+  }
+  if (el.shadowRoot && checkShadowRootActiveElement) {
+    return isInputElement(el.shadowRoot.activeElement);
+  }
+  return (
+    (el instanceof HTMLInputElement ||
+      el instanceof HTMLTextAreaElement ||
+      // Native editability includes inherited values and honors false boundaries.
+      (el instanceof HTMLElement && el.isContentEditable)) &&
+    el.getAttribute("aria-readonly") !== "true"
+  );
+}
+
 export function isModifierKey(key: string) {
   return (
     key === "Control" || key === "Shift" || key === "Alt" || key === "Meta"
