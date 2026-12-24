@@ -69,8 +69,7 @@ export function deepQuerySelectorAll(selector: string, root: any = document) {
   const results: HTMLElement[] = Array.from(root.querySelectorAll(selector));
   function pushNestedResults(root: any) {
     const nestedResults = deepQuerySelectorAll(selector, root);
-    for (let i = 0; i < nestedResults.length; i++) {
-      const elem = nestedResults[i];
+    for (const elem of nestedResults) {
       results.push(elem);
     }
   }
