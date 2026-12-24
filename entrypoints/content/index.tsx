@@ -1,6 +1,6 @@
-import { Accessor, Component, ComponentProps, JSX } from "solid-js";
+import type { Accessor, Component, ComponentProps, JSX } from "solid-js";
 import "./style.css";
-import { Container, sendMessage } from "../../shared/messaging";
+import { type Container, sendMessage } from "../../shared/messaging";
 import {
   ArrowUpTrayIcon,
   ChevronDownIcon,
@@ -35,8 +35,8 @@ import {
   selectCurrentWord,
 } from "./selection";
 import {
-  Blocklist,
-  ConfigV2,
+  type Blocklist,
+  type ConfigV2,
   DefaultConfig,
   DefaultInteractiveElementsSelector,
   disabledGlobally,
@@ -557,7 +557,7 @@ function ActionSuggestion(props: {
                       )}
                     </For>
                   </div>
-                  {props.actions[key].desc}
+                  {props.actions[key]?.desc}
                 </div>
               </Show>
             );
@@ -699,8 +699,10 @@ function VirtualizedList<Item extends unknown>(props: {
                 const resizeObserver = new ResizeObserver((entries) => {
                   if (entries.length !== 1) return;
                   const entry = entries[0];
+                  if (!entry) return;
                   const { contentBoxSize } = entry;
                   const size = contentBoxSize[0];
+                  if (!size) return;
                   setItemSize(size.blockSize);
                   setContainerClientHeight(container!.clientHeight);
                   resizeObserver.disconnect();
@@ -801,8 +803,9 @@ function ListSearch<Item>(props: ListSearchProps<Item>) {
   const focusedItem = createMemo(() => filtered()[focusedIndex()]);
 
   createEffect(() => {
-    if (props.onFocusChange) {
-      props.onFocusChange(focusedItem());
+    const item = focusedItem();
+    if (props.onFocusChange && item !== undefined) {
+      props.onFocusChange(item);
     }
   });
 
@@ -1297,7 +1300,7 @@ function PlaybackRateMenu(props: {
         case "enter":
           event.preventDefault();
           const rate = playbackRates[focusedIndex()];
-          selectRate(rate);
+          if (rate !== undefined) selectRate(rate);
           return true;
         case "escape":
           return true;
@@ -1431,7 +1434,7 @@ function MediaControls(props: {
     setShowNativeControls((props.media.controls = !props.media.controls));
   }
 
-  function getSecondsFromArg(arg: string): number {
+  function getSecondsFromArg(arg: string | undefined): number {
     if (!arg) return NaN;
     let by = parseFloat(arg);
     if (!Number.isNaN(by)) {
@@ -1652,12 +1655,10 @@ function MediaControls(props: {
         if (isCommandMode()) {
           switch (key) {
             case "escape":
-              event.preventDefault();
-              event.stopImmediatePropagation();
-              setIsCommandMode(false);
             case "enter":
               event.preventDefault();
               event.stopImmediatePropagation();
+              if (key === "escape") setIsCommandMode(false);
               handleCommand(command());
           }
           return true;
@@ -3244,8 +3245,7 @@ function Root() {
     const windowHeight = window.innerHeight;
     let createdHighlights: string[] = [];
     const highlightElements: HTMLElement[] = [];
-    for (let index = 0; index < elements.length; index++) {
-      const element = elements[index];
+    for (const element of elements) {
       const elementRect = element.getBoundingClientRect();
       const elementTop = elementRect.top;
 
@@ -3304,11 +3304,10 @@ function Root() {
       createdHighlights.push(id);
     }
     if (createdHighlights.length === 1 && handleInstantlyIfOnlyOne) {
-      handleHighlightInteraction(createdHighlights[0]);
+      handleHighlightInteraction(createdHighlights[0]!);
       return;
     }
-    for (let i = 0; i < highlightElements.length; i++) {
-      const element = highlightElements[i];
+    for (const element of highlightElements) {
       highlightsContainer?.append(element);
     }
     if (createdHighlights.length === 0) {
@@ -3692,9 +3691,9 @@ function Root() {
 
     const selectionText = selection.toString();
     const splitByNewlines = selectionText.split("\n");
-    for (let i = 0; i < splitByNewlines.length; i++) {
+    for (const line of splitByNewlines) {
       try {
-        let possibleURL = splitByNewlines[i];
+        let possibleURL = line;
         if (!StartsWithProtocolRegex.test(possibleURL)) {
           possibleURL = "https://" + possibleURL;
         }
@@ -3821,7 +3820,7 @@ function Root() {
               mediaElements.length === 1 ? (
                 <MediaControls
                   context={context}
-                  media={mediaElements[0]}
+                  media={mediaElements[0]!}
                   close={() => dispose()}
                   config={config}
                 />
@@ -4344,8 +4343,7 @@ function Root() {
       const listeners = Array.from(keydownListeners);
       const numberOfListeners = listeners.length;
       info(`Going through ${numberOfListeners} keydown listeners`);
-      for (let i = listeners.length - 1; i >= 0; i--) {
-        const listener = listeners[i];
+      for (const listener of listeners.reverse()) {
         if (listener(event)) {
           return;
         }
@@ -4436,7 +4434,7 @@ function Root() {
     const firstResult = filtered[0];
     if (filtered.length === 1 && firstResult === input) {
       event.preventDefault();
-      actionsMap[mode][firstResult].fn(event);
+      actionsMap[mode][firstResult]?.fn(event);
       setKeyInput("");
     } else if (filtered.length === 0) {
       setKeyInput("");
@@ -4450,8 +4448,7 @@ function Root() {
       const listeners = Array.from(keyupListeners);
       const numberOfListeners = listeners.length;
       info(`Going through ${numberOfListeners} keyup listeners`);
-      for (let i = numberOfListeners - 1; i >= 0; i--) {
-        const listener = listeners[i];
+      for (const listener of listeners.reverse()) {
         if (listener(event)) {
           return;
         }

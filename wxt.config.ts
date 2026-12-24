@@ -28,6 +28,22 @@ export default defineConfig({
     };
   },
   modules: ["@wxt-dev/module-solid"],
+  zip: {
+    dotSources: true,
+    includeSources: [
+      "entrypoints/**",
+      "shared/**",
+      "public/**",
+      "package.json",
+      "yarn.lock",
+      "tsconfig.json",
+      "wxt.config.ts",
+      "README.md",
+      "LICENSE",
+      ".nvmrc",
+      ".yarnrc.yml",
+    ],
+  },
   webExt: {
     // startUrls: ["https://en.wikipedia.org"],
     startUrls: ["http://localhost:5500"],

@@ -17,18 +17,25 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: ".nvmrc"
+          package-manager-cache: false
 
       - name: Enable Corepack
-        run: corepack enable
+        run: |
+          npm install --global corepack@0.37.0
+          corepack enable
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: ".nvmrc"
           cache: "yarn"
 
       - name: Install dependencies
-        run: yarn install
+        run: yarn install --immutable
 
       - name: Zip extensions
         run: |
@@ -36,7 +43,7 @@ jobs:
           yarn zip:firefox
 
       - name: Upload Artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           path: .output/*.zip
           if-no-files-found: error
@@ -54,7 +61,7 @@ jobs:
 
       - name: Github Release
         if: ${{ !inputs.dryRun }}
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           name: v${{ github.ref_name }}
           generate_release_notes: true

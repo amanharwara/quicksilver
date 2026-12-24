@@ -1,4 +1,4 @@
-import { ComponentProps } from "solid-js";
+import type { ComponentProps } from "solid-js";
 
 export function PlayIcon(props: ComponentProps<"svg">) {
   return (

@@ -8,11 +8,14 @@ Firefox: https://addons.mozilla.org/en-US/firefox/addon/quicksilver-1/
 
 ## Development
 
+Use Node.js 26 (see `.nvmrc`). Install Corepack separately, since Node.js no longer bundles it.
+
 ### Install dependencies
 
 ```console
+npm install --global corepack@0.37.0
 corepack enable
-yarn install
+yarn install --immutable
 ```
 
 ### Start temp browser instance with hot-reload

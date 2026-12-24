@@ -1,12 +1,15 @@
-import { Container, onMessage, ProtocolMap } from "../shared/messaging";
+import { type Container, onMessage, type ProtocolMap } from "../shared/messaging";
 
-onMessage("getActiveTab", async () => {
+async function getActiveTab() {
   const [activeTab] = await browser.tabs.query({
     active: true,
     lastFocusedWindow: true,
   });
+  if (!activeTab) throw new Error("No active tab found");
   return activeTab;
-});
+}
+
+onMessage("getActiveTab", getActiveTab);
 
 onMessage("getAllTabs", async (message) => {
   const options = message.data as Parameters<ProtocolMap["getAllTabs"]>[0];
@@ -36,10 +39,7 @@ onMessage("getAllContainers", async () => {
 
 async function openNewTab(options: Parameters<ProtocolMap["openNewTab"]>[0]) {
   const { url, background, position = "after", window = "current" } = options;
-  const [activeTab] = await browser.tabs.query({
-    active: true,
-    lastFocusedWindow: true,
-  });
+  const activeTab = await getActiveTab();
 
   const containerOption = import.meta.env.FIREFOX
     ? {
@@ -108,10 +108,7 @@ onMessage("closeTab", async (message) => {
 
 onMessage("goToTab", async (message) => {
   const which = message.data;
-  const [activeTab] = await browser.tabs.query({
-    active: true,
-    lastFocusedWindow: true,
-  });
+  const activeTab = await getActiveTab();
 
   let tabIndex = -1;
 
@@ -153,10 +150,7 @@ onMessage("moveTabNextToCurrentTab", async (message) => {
   if (!isNumber(id)) {
     return;
   }
-  const [activeTab] = await browser.tabs.query({
-    active: true,
-    lastFocusedWindow: true,
-  });
+  const activeTab = await getActiveTab();
   const activeTabIndex = activeTab.index;
   await browser.tabs.move(id, {
     index: activeTabIndex + 1,

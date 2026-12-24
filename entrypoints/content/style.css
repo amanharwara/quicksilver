@@ -1,7 +1,7 @@
 /* Keep page typography, direction, and browser control defaults out of the UI.
  * Use pixels (including rem() in TSX) so the page's root font size cannot scale it.
  */
-html {
+:host {
   direction: ltr;
   unicode-bidi: normal;
   color-scheme: dark;
@@ -9,7 +9,7 @@ html {
   text-align: left;
 }
 
-body {
+:host > div {
   margin: 0;
 }
 

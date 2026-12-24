@@ -1,13 +1,13 @@
-import { ComponentProps, createReaction } from "solid-js";
+import { type ComponentProps, createReaction } from "solid-js";
 import {
   disabledGlobally,
   storedBlocklist,
-  Blocklist,
+  type Blocklist,
 } from "../../shared/storage";
 import { error } from "../../shared/log";
 import { CheckIcon, PencilIcon, PlusIcon, TrashIcon } from "../../shared/icons";
 import { sendMessage } from "../../shared/messaging";
-import { Browser } from "wxt/browser";
+import type { Browser } from "wxt/browser";
 import { nanoid } from "nanoid";
 
 function SwitchToggle(
