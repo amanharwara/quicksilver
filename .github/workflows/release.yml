@@ -7,6 +7,10 @@ on:
         default: true
         type: boolean
         description: Skip submission and perform a dry run
+      releaseTag:
+        default: ""
+        type: string
+        description: Existing release tag to build and publish (defaults to the selected ref)
   push:
     tags:
       - "*.*"
@@ -18,6 +22,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.releaseTag || github.ref }}
 
       - uses: actions/setup-node@v7
         with:
@@ -54,7 +60,7 @@ jobs:
           yarn wxt submit \
             --firefox-zip .output/*-firefox.zip --firefox-sources-zip .output/*-sources.zip
         env:
-          DRY_RUN: ${{ inputs.dryRun }}
+          DRY_RUN: ${{ toJSON(inputs.dryRun || false) }}
           FIREFOX_EXTENSION_ID: ${{ secrets.FIREFOX_EXTENSION_ID }}
           FIREFOX_JWT_ISSUER: ${{ secrets.FIREFOX_JWT_ISSUER }}
           FIREFOX_JWT_SECRET: ${{ secrets.FIREFOX_JWT_SECRET }}
@@ -63,7 +69,8 @@ jobs:
         if: ${{ !inputs.dryRun }}
         uses: softprops/action-gh-release@v3
         with:
-          name: v${{ github.ref_name }}
+          tag_name: ${{ inputs.releaseTag || github.ref_name }}
+          name: v${{ inputs.releaseTag || github.ref_name }}
           generate_release_notes: true
           draft: false
           prerelease: false
