@@ -4725,6 +4725,8 @@ export default defineContentScript({
     const ui = await createShadowRootUi(ctx, {
       name: "quicksilver-ui",
       position: "inline",
+      // Keep popup typing and shortcuts from reaching the page's handlers.
+      isolateEvents: true,
       onMount(uiContainer) {
         return render(() => <Root />, uiContainer);
       },
