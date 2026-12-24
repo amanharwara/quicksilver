@@ -4036,6 +4036,14 @@ function Root() {
         desc: "Select current paragraph",
         fn: selectCurrentParagraph,
       },
+      "0": {
+        desc: "Select to left by sentence",
+        fn: extendSelectionToLeftBySentence,
+      },
+      "S-$": {
+        desc: "Select to right by sentence",
+        fn: extendSelectionToRightBySentence,
+      },
       y: {
         desc: "Copy selection",
         fn: function copySelection() {
@@ -4162,14 +4170,6 @@ function Root() {
     actionsMap[Mode.VisualCaret]["S-$"] = {
       desc: "Move to end of sentence",
       fn: moveSelectionToRightBySentence,
-    };
-    actionsMap[Mode.VisualRange]["0"] = {
-      desc: "Select to left by sentence",
-      fn: extendSelectionToLeftBySentence,
-    };
-    actionsMap[Mode.VisualRange]["S-$"] = {
-      desc: "Select to right by sentence",
-      fn: extendSelectionToRightBySentence,
     };
   }
 
