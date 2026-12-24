@@ -1,0 +1,32 @@
+/* Keep page typography, direction, and browser control defaults out of the UI.
+ * Use pixels (including rem() in TSX) so the page's root font size cannot scale it.
+ */
+html {
+  direction: ltr;
+  unicode-bidi: normal;
+  color-scheme: dark;
+  font: 16px/1.5 Arial, sans-serif;
+  text-align: left;
+}
+
+body {
+  margin: 0;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+.qs-input {
+  appearance: none;
+  margin: 0;
+}

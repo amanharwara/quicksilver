@@ -88,14 +88,31 @@ export function deepQuerySelectorAll(selector: string, root: any = document) {
   return results;
 }
 
+export function getActiveElement(
+  root: Document | ShadowRoot = document,
+): Element | null {
+  const element = root.activeElement;
+  return element?.shadowRoot?.activeElement
+    ? getActiveElement(element.shadowRoot)
+    : element;
+}
+
+function getParentElement(el: Element) {
+  if (el.parentElement) return el.parentElement;
+  const root = el.getRootNode();
+  return root instanceof ShadowRoot && root.host instanceof HTMLElement
+    ? root.host
+    : null;
+}
+
 export function getTopLevelParent(el: Element, maxTries = 5) {
-  let parent: HTMLElement | null | undefined = el.parentElement;
+  let parent: HTMLElement | null | undefined = getParentElement(el);
   if (!parent) return;
   let level = 0;
   while (parent?.parentElement != document.body) {
     if (level > maxTries) return;
     level += 1;
-    parent = parent?.parentElement;
+    parent = parent ? getParentElement(parent) : null;
   }
   return parent;
 }
