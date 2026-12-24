@@ -1,4 +1,5 @@
 import { Accessor, Component, ComponentProps, JSX } from "solid-js";
+import "./style.css";
 import { Container, sendMessage } from "../../shared/messaging";
 import {
   ArrowUpTrayIcon,
@@ -44,6 +45,7 @@ import {
 } from "../../shared/storage";
 import {
   deepQuerySelectorAll,
+  getActiveElement,
   getTopLevelParent,
   isAnchorElement,
   isEscapeKey,
@@ -271,7 +273,7 @@ function Popup(props: PopupProps) {
     if (!popup || !(event.target instanceof Element)) {
       return;
     }
-    if (popup.contains(event.target)) {
+    if (event.composedPath().includes(popup)) {
       return;
     }
     props.context.hideAllPopups();
@@ -1550,7 +1552,7 @@ function MediaControls(props: {
         });
       }
 
-      document.addEventListener(
+      popup.addEventListener(
         "focusout",
         (e) => {
           const el = e.relatedTarget as HTMLElement;
@@ -1666,7 +1668,9 @@ function MediaControls(props: {
             return true;
           }
           case "space": {
-            const input = (event.target as HTMLElement).closest("input");
+            const target = event.composedPath()[0];
+            const input =
+              target instanceof Element ? target.closest("input") : null;
             if (input && input.type !== "range") {
               return false;
             }
@@ -1697,7 +1701,7 @@ function MediaControls(props: {
           case "arrowdown": {
             event.preventDefault();
             event.stopImmediatePropagation();
-            if (document.activeElement === playbackRateButton) {
+            if (getActiveElement() === playbackRateButton) {
               const currentRateIndex = playbackRates.findIndex(
                 (v) => v === playbackRate(),
               );
@@ -1714,7 +1718,7 @@ function MediaControls(props: {
           case "arrowup": {
             event.preventDefault();
             event.stopImmediatePropagation();
-            if (document.activeElement === playbackRateButton) {
+            if (getActiveElement() === playbackRateButton) {
               const currentRateIndex = playbackRates.findIndex(
                 (v) => v === playbackRate(),
               );
@@ -3146,6 +3150,34 @@ function Root() {
 
   const idToHighlightElementMap = new Map<string, HTMLElement>();
   const elementToHighlightMap = new WeakMap<HTMLElement, Highlight>();
+  const highlightScrollRoots = new Set<ShadowRoot>();
+
+  function dismissHints() {
+    if (currentMode() === Mode.Highlight) {
+      resetState(false);
+    }
+  }
+
+  function watchHighlightScrollRoot(node: Node) {
+    let root = node.getRootNode();
+    while (root instanceof ShadowRoot) {
+      if (!highlightScrollRoots.has(root)) {
+        highlightScrollRoots.add(root);
+        root.addEventListener("scroll", dismissHints, {
+          capture: true,
+          passive: true,
+        });
+      }
+      root = root.host.getRootNode();
+    }
+  }
+
+  function clearHighlightScrollRoots() {
+    for (const root of highlightScrollRoots) {
+      root.removeEventListener("scroll", dismissHints, true);
+    }
+    highlightScrollRoots.clear();
+  }
 
   function removeHighlight(id: string, highlight: HTMLElement) {
     highlight.remove();
@@ -3154,6 +3186,7 @@ function Root() {
   }
 
   function clearAllHighlights() {
+    clearHighlightScrollRoots();
     for (const [id, highlight] of idToHighlightElementMap) {
       removeHighlight(id, highlight);
     }
@@ -3264,6 +3297,7 @@ function Root() {
         type: "element",
         element,
       });
+      watchHighlightScrollRoot(element);
       createdHighlights.push(id);
     }
     if (createdHighlights.length === 1 && handleInstantlyIfOnlyOne) {
@@ -3420,7 +3454,7 @@ function Root() {
   }
 
   function getCurrentElement() {
-    let element = document.activeElement;
+    const element = getActiveElement();
     if (!(element instanceof HTMLElement)) {
       return null;
     }
@@ -3642,6 +3676,7 @@ function Root() {
             end,
           },
         });
+        watchHighlightScrollRoot(node);
       }
       setCurrentMode(Mode.Highlight);
     }
@@ -4464,7 +4499,7 @@ function Root() {
     if (!collapsedCaret || isExtensionDisabled()) return;
 
     const selection = getSelection();
-    if (!selection || !selection.isCollapsed) {
+    if (!selection || !selection.isCollapsed || selection.rangeCount === 0) {
       collapsedCaret.style.display = "none";
       return;
     }
@@ -4476,8 +4511,17 @@ function Root() {
   };
 
   const controller = new AbortController();
-
   function addEventListeners() {
+    // Capture also observes scrolling inside nested containers. Page shadow
+    // roots receive their own listeners when their hints are created.
+    document.addEventListener("scroll", dismissHints, {
+      capture: true,
+      passive: true,
+      signal: controller.signal,
+    });
+    window.addEventListener("resize", dismissHints, {
+      signal: controller.signal,
+    });
     document.addEventListener("selectionchange", selectionChangeListener, {
       signal: controller.signal,
     });
@@ -4511,6 +4555,7 @@ function Root() {
   });
   onCleanup(() => {
     controller.abort();
+    clearHighlightScrollRoots();
   });
 
   return (
@@ -4654,7 +4699,7 @@ function Root() {
 .qs-list-item.focused, .qs-list-item:hover { --is-hovered: 1; background: ${Colors["cb-dark-65"]}; }
 .qs-list-item.selected { --is-hovered: 1; background: ${Colors["cb-dark-60"]}; }
 .qs-list-item.selected.focused, .qs-list-item.selected:hover { --is-hovered: 1; background: ${Colors["cb-dark-50"]}; }
-.qs-btn { margin: 0; padding: 0; border-color: transparent; font-family: inherit; font-size: inherit; text-align: left; }
+.qs-btn { appearance: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: inherit; font: inherit; text-align: left; }
 .qs-outline-btn { background: transparent; border: 2px solid ${
         Colors["cb-dark-50"]
       }; }
@@ -4695,14 +4740,18 @@ export default defineContentScript({
   matches: ["<all_urls>"],
   allFrames: true,
   matchOriginAsFallback: true,
-  cssInjectionMode: "manifest",
-  main(ctx) {
+  cssInjectionMode: "ui",
+  async main(ctx) {
     info("Loaded content script");
 
-    const ui = createIntegratedUi(ctx, {
+    const ui = await createShadowRootUi(ctx, {
+      name: "quicksilver-ui",
       position: "inline",
       onMount(uiContainer) {
-        render(() => <Root />, uiContainer);
+        return render(() => <Root />, uiContainer);
+      },
+      onRemove(dispose) {
+        dispose?.();
       },
     });
     ui.mount();
