@@ -4465,7 +4465,7 @@ function Root() {
     event.stopPropagation();
   };
 
-  const selectionChangeListener = () => {
+  const updateCollapsedCaret = () => {
     if (!collapsedCaret || isExtensionDisabled()) return;
 
     const selection = getSelection();
@@ -4489,10 +4489,18 @@ function Root() {
       passive: true,
       signal: controller.signal,
     });
+    document.addEventListener("scroll", updateCollapsedCaret, {
+      capture: true,
+      passive: true,
+      signal: controller.signal,
+    });
     window.addEventListener("resize", dismissHints, {
       signal: controller.signal,
     });
-    document.addEventListener("selectionchange", selectionChangeListener, {
+    window.addEventListener("resize", updateCollapsedCaret, {
+      signal: controller.signal,
+    });
+    document.addEventListener("selectionchange", updateCollapsedCaret, {
       signal: controller.signal,
     });
     document.body.addEventListener("keydown", mainKeydownListener, {
